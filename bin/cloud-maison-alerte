@@ -1,0 +1,15 @@
+#!/bin/bash
+# Envoie une alerte avec notif. Usage : cloud-maison-alerte info|warning|critical TITRE MESSAGE
+set -euo pipefail
+priorite=$1 titre=$2 message=$3
+logger -t cloud-maison -- "[$priorite] $titre: $message"
+
+if [[ ! -x /usr/local/bin/notif || ! -r /etc/cloud-maison/notif.env ]]; then
+  echo "notif n'est pas configuré : alerte gardée dans le journal seulement" >&2
+  exit 1
+fi
+set -a
+# shellcheck source=/dev/null
+. /etc/cloud-maison/notif.env
+set +a
+exec /usr/local/bin/notif send --priority "$priorite" -- "$titre" "$message"

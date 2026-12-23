@@ -1,0 +1,8 @@
+[Unit]
+Description=Cherche les nouvelles versions et alertes de sécurité
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cloud-maison-veille

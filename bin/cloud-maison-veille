@@ -1,0 +1,57 @@
+#!/bin/bash
+# Signale une seule fois chaque nouvelle version et chaque alerte de sécurité. N'installe rien.
+set -uo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+
+shopt -s nullglob # aucune application installée : ne rien vérifier
+RACINE=${RACINE:-/opt/cloud-maison/apps}
+ETAT=${ETAT:-/var/lib/cloud-maison/veille}
+mkdir -p "$ETAT"
+echecs=0
+
+# Marqué comme signalé seulement si l'envoi a réussi : sinon, nouvel essai au prochain passage.
+signaler() {
+  local cle=$1; shift
+  [[ -e $ETAT/$cle ]] && return
+  if cloud-maison-alerte "$@"; then touch "$ETAT/$cle"; else echecs=1; fi
+}
+
+for conf in "$RACINE"/*/app.conf; do
+  app=$(basename "$(dirname "$conf")")
+  # shellcheck source=/dev/null
+  . "$conf"
+  actuelle=$(sed -n "s/^${VARIABLE_VERSION}=//p" "$(dirname "$conf")/.env")
+
+  if derniere=$(curl -fsS --max-time 30 "https://api.github.com/repos/$DEPOT/releases/latest" | jq -er .tag_name) &&
+    [[ $derniere =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    if [[ $derniere != "$actuelle" && $(printf '%s\n%s\n' "${actuelle#v}" "${derniere#v}" | sort -V | tail -1) == "${derniere#v}" ]]; then
+      note=""
+      [[ ${derniere%%.*} != "${actuelle%%.*}" ]] && note=" Grande version : à faire avec toi."
+      signaler "$app-$derniere" info "$app $derniere disponible" "Installée : $actuelle.$note https://github.com/$DEPOT/releases/tag/$derniere"
+    fi
+  else
+    echo "$app : dernière version introuvable" >&2
+    echecs=1
+  fi
+
+  # Au premier passage, les alertes déjà publiées sont ignorées : elles précèdent l'installation.
+  if alertes=$(curl -fsS --max-time 30 "https://api.github.com/repos/$DEPOT/security-advisories?state=published&per_page=30" |
+    jq -er '.[] | [.ghsa_id, .severity // "inconnue", .html_url] | @tsv'); then
+    while IFS=$'\t' read -r id gravite lien; do
+      [[ $id =~ ^GHSA-[a-z0-9-]+$ ]] || continue
+      if [[ ! -e $ETAT/$app-alertes-initialisees ]]; then
+        touch "$ETAT/$id"
+      else
+        signaler "$id" critical "Faille de sécurité dans $app" "Gravité : $gravite. Installée : $actuelle. $lien"
+      fi
+    done <<<"$alertes"
+    touch "$ETAT/$app-alertes-initialisees"
+  fi
+done
+
+docker_dispo=$(apt-cache policy docker-ce 2>/dev/null | awk '/Candidat|Candidate/{print $NF}')
+docker_actuel=$(dpkg-query -W -f='${Version}' docker-ce 2>/dev/null)
+if [[ -n $docker_actuel && -n $docker_dispo && $docker_actuel != "$docker_dispo" ]]; then
+  signaler "docker-${docker_dispo//[^a-zA-Z0-9.]/_}" info "Docker $docker_dispo disponible" "Installée : $docker_actuel. Les applications redémarreront."
+fi
+exit $echecs

@@ -1,0 +1,37 @@
+#!/bin/bash
+# Prévient quand un disque est presque plein ou qu'une application ne répond plus, puis au retour.
+set -uo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+
+shopt -s nullglob # aucune application installée : ne rien vérifier
+RACINE=${RACINE:-/opt/cloud-maison/apps}
+ETAT=${ETAT:-/var/lib/cloud-maison/sante}
+SEUIL=90
+mkdir -p "$ETAT"
+
+probleme() { [[ -e $ETAT/$1 ]] || { cloud-maison-alerte "$2" "$3" "$4" && touch "$ETAT/$1"; }; }
+retour() { [[ ! -e $ETAT/$1 ]] || { cloud-maison-alerte info "$2" "$3" && rm "$ETAT/$1"; }; }
+
+for point in / /srv; do
+  usage=$(df --output=pcent "$point" | tail -1 | tr -dc 0-9)
+  cle=disque$(tr / _ <<<"$point")
+  if ((usage >= SEUIL)); then
+    probleme "$cle" warning "Disque presque plein" "$point est rempli à $usage %"
+  else
+    retour "$cle" "Disque" "$point est redescendu à $usage %"
+  fi
+done
+
+for conf in "$RACINE"/*/app.conf; do
+  app=$(basename "$(dirname "$conf")")
+  # shellcheck source=/dev/null
+  . "$conf"
+  # Pas d'alerte pendant une mise à jour.
+  flock -n /run/lock/cloud-maison-maj true || continue
+  if curl -fsS --max-time 10 --retry 3 --retry-delay 10 --retry-all-errors -o /dev/null "$URL_SANTE" 2>/dev/null; then
+    retour "app-$app" "$app" "L'application répond de nouveau"
+  else
+    probleme "app-$app" critical "$app ne répond plus" "Vérifier avec cloud-maison-etat"
+  fi
+done
+exit 0

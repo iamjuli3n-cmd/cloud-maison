@@ -1,0 +1,4 @@
+# Secrets never belong in this public repository
+.env
+*.env
+!*.env.example

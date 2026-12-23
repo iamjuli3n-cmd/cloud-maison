@@ -1,0 +1,31 @@
+#!/bin/bash
+# Affiche l'état du serveur. Lecture seule, sans nom de photo ni secret.
+set -uo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+
+echo "== Système"
+uptime
+free -h | head -2
+df -h / /srv
+[[ -e /run/reboot-required ]] && echo "Redémarrage nécessaire"
+
+echo "== Disque"
+while read -r disque type; do
+  [[ $type == disk && $disque == /dev/sd* ]] || continue
+  resultat=$(smartctl -H -A "$disque" 2>/dev/null | grep -E 'overall-health|Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Temperature_Celsius')
+  [[ -n $resultat ]] && printf '%s\n%s\n' "$disque" "$resultat"
+done < <(lsblk -dnpo NAME,TYPE)
+
+echo "== Applications"
+docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
+
+echo "== Services en échec"
+systemctl --failed --no-legend --plain
+
+echo "== Mises à jour Linux en attente"
+apt list --upgradable 2>/dev/null | tail -n +2
+
+echo "== Dernières sauvegardes de bases"
+find /srv/sauvegardes -maxdepth 1 -name '*.sql.gz' -printf '%TY-%Tm-%Td %TH:%TM  %s octets  %f\n' 2>/dev/null | sort | tail -5
+exit 0

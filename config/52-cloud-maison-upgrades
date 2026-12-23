@@ -1,0 +1,6 @@
+// Correctifs de sécurité Debian automatiques ; redémarrage à 5 h seulement si nécessaire.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "05:00";

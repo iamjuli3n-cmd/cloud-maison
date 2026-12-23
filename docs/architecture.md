@@ -1,0 +1,58 @@
+# Architecture
+
+## Principles
+
+- **Applications run in Docker Compose**, isolated from each other.
+- **Data lives in `/srv`**, outside the containers: removing a container deletes no data.
+- **Monitoring runs directly on Debian** through systemd, so it still works when Docker does not.
+- **Everything stays on the local network.**
+
+## Decisions
+
+| Topic | Choice | Reason |
+|---|---|---|
+| Photos | Official Immich server | Designed for phone uploads |
+| Image recognition | Off by default | Saves memory on an 8 GB machine; enabled with `COMPOSE_PROFILES=ia` |
+| Accounts | One per person | Private libraries; the administrator keeps technical access to the files |
+| Deployment | Bash and Docker Compose | Simple enough for a single machine |
+| Versions | Pinned | No unexpected application upgrade |
+| Disk encryption | None | The server restarts without a password |
+
+## Accounts
+
+| Account | Used for | Rights |
+|---|---|---|
+| Administrator | Managing the server | Full access through `sudo`, with a password |
+| `agent` | Remote maintenance with an SSH key | `cloud-maison-etat` and minor updates with `cloud-maison-maj` |
+
+`agent` cannot read photos, backups or secrets. Neither account belongs to the `docker` group, which
+would be equivalent to administrator access.
+
+## Scheduled tasks
+
+| Task | When | Role |
+|---|---|---|
+| `cloud-maison-sante` | Every 10 minutes | Check disk space and applications |
+| `cloud-maison-veille` | Every morning | Announce new versions and security advisories, without installing them |
+| `cloud-maison-demarrage` | At startup | Report that the server has started |
+| Debian security fixes | Daily | Install automatically, with a restart at 5 a.m. only if required |
+
+## Updating an application
+
+1. Read the release notes.
+2. Run `sudo cloud-maison-maj immich v4.0.2`. It downloads the version, backs up the database, restarts
+   the application and checks that it responds.
+3. Update the version in `apps/immich/.env.example`.
+
+Major versions may require changes to `compose.yml`. The administrator must confirm them with `--majeure`.
+
+## Backup and recovery
+
+This repository rebuilds the system, not its data. Keep separate copies of:
+
+- `/srv`: photos and application data
+- `/etc/cloud-maison/notif.env`: Telegram settings
+- `/opt/cloud-maison/apps/*/.env`: application secrets
+
+There is no automatic backup of photos. When reinstalling Debian on the same disk, do not format the
+`/srv` partition.
