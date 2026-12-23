@@ -1,18 +1,25 @@
 # Roadmap
 
-## Version 1
+Work is tracked in the [issues](https://github.com/iamjuli3n-cmd/cloud-maison/issues), grouped by
+[milestone](https://github.com/iamjuli3n-cmd/cloud-maison/milestones).
+
+## Version 1: photos (done)
 
 - [x] Debian server with a repeatable installation
-- [x] Photo and video uploads from phones with Immich
+- [x] Photo and video uploads from phones with Immich, with private accounts
 - [x] Monitoring and Telegram alerts
-- [ ] Check that each account only sees its own photos
-- [ ] Read-only network folder, so each person can copy their photos to an external drive
-- [ ] "New additions" page: a very simple view of your own photos, with those added since your last visit first
+
+## Foundations
+
+- [ ] Automatic checks before each push and merge
+- [ ] Installation tested on a clean Debian system
+- [ ] Protected main branch, releases and documented deployment
 
 ## Version 2: Jellyfin
 
 A shared library of films and series, watchable on the TV.
 
+- [ ] Hardware video transcoding
 - [ ] Jellyfin with one account per person, read-only for the household
 - [ ] TV app connected to the server
 - [ ] Simple page to request a title
@@ -28,5 +35,7 @@ A shared library of films and series, watchable on the TV.
 
 ## Ideas
 
+- **Network folder**: read-only access to your own photos from a computer
+- **New additions page**: your own photos, with those added since your last visit first
 - **Telegram commands**: ask for the server's state from a phone, read-only
 - **Rust tools** from [homelab](https://github.com/iamjuli3n-cmd/homelab): media renamer, duplicate finder
