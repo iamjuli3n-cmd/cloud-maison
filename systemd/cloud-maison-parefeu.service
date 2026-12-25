@@ -1,0 +1,13 @@
+[Unit]
+Description=Réserve au réseau local les ports publiés par Docker
+After=ufw.service
+Before=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/cloud-maison-parefeu
+
+[Install]
+WantedBy=docker.service
