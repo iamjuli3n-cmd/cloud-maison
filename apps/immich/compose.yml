@@ -1,9 +1,21 @@
 # D'après le docker-compose.yml officiel d'Immich v4.0.1.
-# Différences : données dans /srv, écoute en IPv4 seulement, reconnaissance d'images en option.
+# Différences : données dans /srv, écoute en IPv4 seulement, réglages communs, reconnaissance d'images en option.
 name: immich
+
+# Journaux limités à 30 Mo par conteneur ; aucun programme ne peut obtenir plus de droits.
+x-commun: &commun
+  restart: always
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
 
 services:
   immich-server:
+    <<: *commun
     container_name: immich_server
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:?version manquante}
     volumes:
@@ -17,12 +29,12 @@ services:
     depends_on:
       - redis
       - database
-    restart: always
     healthcheck:
       disable: false
 
   # Désactivé au départ (8 Go de RAM). Pour l'activer : COMPOSE_PROFILES=ia dans .env.
   immich-machine-learning:
+    <<: *commun
     profiles: ["ia"]
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:?version manquante}
@@ -30,18 +42,18 @@ services:
       - model-cache:/cache
     env_file:
       - .env
-    restart: always
     healthcheck:
       disable: false
 
   redis:
+    <<: *commun
     container_name: immich_redis
     image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     healthcheck:
       test: redis-cli ping | grep -q PONG || exit 1
-    restart: always
 
   database:
+    <<: *commun
     container_name: immich_postgres
     image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
     environment:
@@ -53,7 +65,6 @@ services:
     volumes:
       - ${DB_DATA_LOCATION}:/var/lib/postgresql/data
     shm_size: 128mb
-    restart: always
     healthcheck:
       disable: false
 

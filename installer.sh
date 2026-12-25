@@ -62,7 +62,7 @@ systemctl daemon-reload
 systemctl enable --now cloud-maison-veille.timer cloud-maison-sante.timer
 systemctl enable cloud-maison-demarrage.service
 
-etape "6/7 Pare-feu : SSH depuis le réseau local seulement"
+etape "6/7 Pare-feu : SSH et applications depuis le réseau local seulement"
 carte=$(ip -4 route show default | awk '{print $5; exit}')
 reseau=$(ip -4 route show dev "$carte" scope link | awk '$1 ~ "/" {print $1; exit}')
 [[ -n $reseau ]] || erreur "réseau local introuvable"
@@ -70,6 +70,9 @@ ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null
 ufw allow from "$reseau" to any port 22 proto tcp >/dev/null
 ufw --force enable
+echo "$reseau" >/etc/cloud-maison/reseau
+systemctl enable cloud-maison-parefeu.service
+systemctl restart cloud-maison-parefeu.service
 
 etape "7/7 Applications"
 for source in apps/*/; do
