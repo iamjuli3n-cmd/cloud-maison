@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- Film and series library with Jellyfin.
+- Film and series library with Jellyfin, with one account per person.
 - Updates of applications with two-part versions, with a verified copy of their configuration folder.
 
 ## [1.1.0] - 2026-12-26

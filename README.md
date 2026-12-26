@@ -49,7 +49,8 @@ sudo ./installer.sh path/to/key.pub
 ```
 
 Immich is then available at `http://<server>:2283` and Jellyfin at `http://<server>:8096`. Open both right away and
-create the administrator account: until then, anyone on the local network could do it. The script can be run again safely: it keeps
+create the administrator account: until then, anyone on the local network could do it. [Jellyfin](docs/jellyfin.md)
+explains how to add the libraries and one account per person. The script can be run again safely: it keeps
 existing data, secrets and installed versions.
 
 To receive alerts, create `/etc/cloud-maison/notif.env` from
@@ -91,4 +92,4 @@ applications, the rights of the maintenance account and the network filtering. T
 | `systemd/` | Scheduled checks |
 | `config/` | System configuration and example settings |
 | `tests/` | Automated tests, run by `check.sh` |
-| `docs/` | Architecture, [deployment](docs/deployment.md), [backup](docs/backup.md) and [roadmap](docs/roadmap.md) |
+| `docs/` | Architecture, [deployment](docs/deployment.md), [backup](docs/backup.md), [Jellyfin](docs/jellyfin.md) and [roadmap](docs/roadmap.md) |

@@ -27,9 +27,9 @@ api() {
     "$@" "$url$chemin"
 }
 connexion() {
-  local reponse
+  local nom=${1:-essai} reponse
   jeton=""
-  reponse=$(api POST /Users/AuthenticateByName -d '{"Username":"essai","Pw":"essai-jetable"}') || return
+  reponse=$(api POST /Users/AuthenticateByName -d "{\"Username\":\"$nom\",\"Pw\":\"essai-jetable\"}") || return
   jeton=$(jq -r .AccessToken <<<"$reponse")
 }
 films() { api GET '/Items?recursive=true&includeItemTypes=Movie&enableUserData=true'; }
@@ -76,6 +76,34 @@ lire() { api GET "/Videos/$film/stream$1" -o /tmp/lecture && [[ $(stat -c %s /tm
 lire '?static=true' || rate "lecture directe"
 lire '.mp4?videoCodec=h264&audioCodec=aac&videoBitRate=300000&width=320' || rate "lecture convertie"
 echo "OK    film lu directement, puis converti"
+
+# Deux comptes ordinaires, créés comme dans docs/jellyfin.md, sans rien changer à leurs droits.
+interdit() {
+  local code
+  code=$(api "$@" -o /dev/null -w '%{http_code}' 2>/dev/null) || true
+  [[ $code == 401 || $code == 403 ]] || rate "un compte ordinaire a reçu $code pour : $1 $2"
+}
+vu() { films | jq -r '.Items[0].UserData.Played'; }
+for nom in alice bob; do api POST /Users/New -d "{\"Name\":\"$nom\",\"Password\":\"essai-jetable\"}" >/dev/null; done
+fiche=$(api GET "/Items/$film")
+reglages=$(api GET /System/Configuration)
+for nom in alice bob; do
+  connexion "$nom" || rate "connexion de $nom"
+  lire '?static=true' || rate "$nom ne peut pas lire le film"
+  interdit GET /System/Logs
+  interdit POST /System/Configuration -d "$reglages"
+  interdit POST /Users/New -d '{"Name":"intrus","Password":"x"}'
+  interdit POST "/Items/$film" -d "$fiche"
+  interdit DELETE "/Items/$film"
+done
+[[ -f "/srv/media/library/films/Essai (2026)/Essai (2026).mkv" ]] || rate "le film a été supprimé"
+connexion alice
+api POST "/UserPlayedItems/$film" >/dev/null
+[[ $(vu) == true ]] || rate "historique d'alice non enregistré"
+connexion bob
+[[ $(vu) == false ]] || rate "bob voit l'historique d'alice"
+connexion
+echo "OK    comptes ordinaires : lecture permise, administration et suppression refusées, historiques séparés"
 
 cloud-maison-maj "$app" "$apres"
 prete
