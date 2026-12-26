@@ -1,5 +1,6 @@
 #!/bin/bash
 # Signale une seule fois chaque nouvelle version et chaque alerte de sécurité. N'installe rien.
+# Prévient aussi quand la vérification échoue plusieurs jours de suite.
 set -uo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 
@@ -7,6 +8,7 @@ shopt -s nullglob # aucune application installée : ne rien vérifier
 RACINE=${RACINE:-/opt/cloud-maison/apps}
 ETAT=${ETAT:-/var/lib/cloud-maison/veille}
 mkdir -p "$ETAT"
+SEUIL_ECHECS=3
 echecs=0
 
 # Marqué comme signalé seulement si l'envoi a réussi : sinon, nouvel essai au prochain passage.
@@ -16,7 +18,25 @@ signaler() {
   if cloud-maison-alerte "$@"; then touch "$ETAT/$cle"; else echecs=1; fi
 }
 
+# Compte les échecs consécutifs d'une application : une alerte au troisième, une autre au retour.
+suivre() {
+  local app=$1 rate=$2 compteur=$ETAT/$1-echecs panne=$ETAT/$1-panne nombre=0
+  if ((rate)); then
+    echecs=1
+    [[ -s $compteur ]] && nombre=$(<"$compteur")
+    nombre=$((nombre + 1))
+    echo "$nombre" >"$compteur"
+    ((nombre < SEUIL_ECHECS)) ||
+      signaler "$app-panne" warning "Vérification de $app impossible" "Nouvelles versions et failles non vérifiées depuis $nombre passages."
+  else
+    rm -f "$compteur"
+    [[ ! -e $panne ]] && return
+    if cloud-maison-alerte info "Vérification de $app" "Elle fonctionne de nouveau."; then rm "$panne"; else echecs=1; fi
+  fi
+}
+
 for conf in "$RACINE"/*/app.conf; do
+  rate=0
   app=$(basename "$(dirname "$conf")")
   # shellcheck source=/dev/null
   . "$conf"
@@ -31,12 +51,13 @@ for conf in "$RACINE"/*/app.conf; do
     fi
   else
     echo "$app : dernière version introuvable" >&2
-    echecs=1
+    rate=1
   fi
 
   # Au premier passage, les alertes déjà publiées sont ignorées : elles précèdent l'installation.
   if alertes=$(curl -fsS --max-time 30 "https://api.github.com/repos/$DEPOT/security-advisories?state=published&per_page=30" |
-    jq -er '.[] | [.ghsa_id, .severity // "inconnue", .html_url] | @tsv'); then
+    jq -rs 'if length == 1 and (.[0] | type) == "array" then .[0][] else error("réponse invalide") end
+      | [.ghsa_id, .severity // "inconnue", .html_url] | @tsv'); then
     while IFS=$'\t' read -r id gravite lien; do
       [[ $id =~ ^GHSA-[a-z0-9-]+$ ]] || continue
       if [[ ! -e $ETAT/$app-alertes-initialisees ]]; then
@@ -46,7 +67,11 @@ for conf in "$RACINE"/*/app.conf; do
       fi
     done <<<"$alertes"
     touch "$ETAT/$app-alertes-initialisees"
+  else
+    echo "$app : alertes de sécurité introuvables" >&2
+    rate=1
   fi
+  suivre "$app" "$rate"
 done
 
 docker_dispo=$(apt-cache policy docker-ce 2>/dev/null | awk '/Candidat|Candidate/{print $NF}')

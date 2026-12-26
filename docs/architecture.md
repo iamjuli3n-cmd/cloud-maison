@@ -34,8 +34,8 @@ would be equivalent to administrator access.
 
 | Task | When | Role |
 |---|---|---|
-| `cloud-maison-sante` | Every 10 minutes | Check disk space and applications |
-| `cloud-maison-veille` | Every morning | Announce new versions and security advisories, without installing them |
+| `cloud-maison-sante` | Every 10 minutes | Check disk space, network filtering and applications |
+| `cloud-maison-veille` | Every morning | Announce new versions and security advisories, without installing them; alert after three failed checks in a row |
 | `cloud-maison-demarrage` | At startup | Report that the server has started |
 | Debian security fixes | Daily | Install automatically, with a restart at 5 a.m. only if required |
 
