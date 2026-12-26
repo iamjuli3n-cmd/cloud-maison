@@ -1,0 +1,23 @@
+#!/bin/bash
+# Réserve au réseau local les ports publiés par Docker, que ufw ne filtre pas.
+# Lancé avant chaque démarrage de Docker. Usage : cloud-maison-parefeu
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+
+# Écrit par installer.sh : le réseau n'est pas forcément prêt au démarrage du serveur.
+reseau=$(</etc/cloud-maison/reseau)
+[[ $reseau =~ ^[0-9.]+/[0-9]+$ ]] || { echo "ERREUR : réseau local invalide" >&2; exit 1; }
+
+# Docker garde cette chaîne si elle existe déjà. Les règles sont remplacées en une seule fois.
+iptables -w -n -L DOCKER-USER >/dev/null 2>&1 || iptables -w -N DOCKER-USER
+iptables-restore -w --noflush <<FIN
+*filter
+:CLOUD-MAISON - [0:0]
+-A CLOUD-MAISON -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+-A CLOUD-MAISON -i docker0 -j RETURN
+-A CLOUD-MAISON -i br-+ -j RETURN
+-A CLOUD-MAISON -s $reseau -j RETURN
+-A CLOUD-MAISON -j DROP
+COMMIT
+FIN
+iptables -w -C DOCKER-USER -j CLOUD-MAISON 2>/dev/null || iptables -w -I DOCKER-USER -j CLOUD-MAISON

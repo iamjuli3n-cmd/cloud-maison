@@ -16,6 +16,8 @@
 | Accounts | One per person | Private libraries; the administrator keeps technical access to the files |
 | Deployment | Bash and Docker Compose | Simple enough for a single machine |
 | Versions | Pinned | No unexpected application upgrade |
+| Published ports | Local network only, filtered in the `DOCKER-USER` chain | Docker publishes ports without going through `ufw` |
+| Containers | `no-new-privileges`, logs limited to 30 MB each | Fewer rights, and no disk filled by logs |
 | Disk encryption | None | The server restarts without a password |
 
 ## Accounts
@@ -36,6 +38,14 @@ would be equivalent to administrator access.
 | `cloud-maison-veille` | Every morning | Announce new versions and security advisories, without installing them |
 | `cloud-maison-demarrage` | At startup | Report that the server has started |
 | Debian security fixes | Daily | Install automatically, with a restart at 5 a.m. only if required |
+
+## Network filtering
+
+`installer.sh` records the local network in `/etc/cloud-maison/reseau`. `cloud-maison-parefeu` applies it
+before Docker starts, whichever network card is used. Run `installer.sh` again if the network range changes.
+
+If an application becomes unreachable, remove the filtering until the next Docker restart with
+`sudo iptables -D DOCKER-USER -j CLOUD-MAISON`.
 
 ## Updating an application
 
