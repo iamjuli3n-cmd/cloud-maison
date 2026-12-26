@@ -1,0 +1,29 @@
+# D'après la documentation officielle de Jellyfin.
+name: jellyfin
+
+services:
+  jellyfin:
+    container_name: jellyfin
+    image: docker.io/jellyfin/jellyfin:${JELLYFIN_VERSION:?version manquante}
+    # Compte jellyfin, créé par installer.sh : aucun droit en dehors de ses dossiers.
+    user: "8096:8096"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Immich passe d'abord : mémoire limitée, et moins de processeur quand les deux travaillent.
+    mem_limit: 2g
+    cpu_shares: 512
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - /srv/jellyfin/config:/config
+      - /srv/jellyfin/cache:/cache
+      - /srv/media/library:/media:ro
+    ports:
+      - "0.0.0.0:8096:8096"
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

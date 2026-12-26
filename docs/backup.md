@@ -13,6 +13,8 @@ the copy.
 | `photos/` | Photos, videos and thumbnails |
 | `settings/` | Immich version and password (`immich.env`), Telegram settings (`notif.env`) |
 
+Films, series and Jellyfin accounts are not included.
+
 The database is copied before the photos. A photo added in between is then only missing from the database
 copy, instead of being listed without its file. Never copy `/srv/immich/postgres` while Immich is running:
 the result may be unusable.
