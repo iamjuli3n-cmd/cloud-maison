@@ -57,7 +57,7 @@ images_epinglees() {
 }
 
 # SC2317 et SC2329 : fausses alertes sur les fonctions appelées par une autre commande.
-verifier "scripts" shellcheck -e SC2317,SC2329 installer.sh check.sh bin/* .githooks/* tests/*.bash
+verifier "scripts" shellcheck -e SC2317,SC2329 installer.sh check.sh bin/* .githooks/* tests/*.bash tests/install/*.sh
 verifier "règles sudo" "$visudo" -cf config/sudoers-agent
 for app in apps/*/; do
   app=$(basename "$app")

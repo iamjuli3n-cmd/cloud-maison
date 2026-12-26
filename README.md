@@ -73,6 +73,10 @@ git config core.hooksPath .githooks
 It also needs `docker compose`, but Docker does not have to be running. On Windows, install the tools in WSL: the
 hook runs there.
 
+When the installation changes, GitHub also installs everything twice on a disposable Debian 13, then checks the
+applications, the rights of the maintenance account and the network filtering. To run it elsewhere, with Docker:
+`tests/install/run.sh`.
+
 ## Project layout
 
 | Path | Content |

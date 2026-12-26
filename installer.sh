@@ -84,6 +84,11 @@ for source in apps/*/; do
     (umask 077 && sed "s/A_GENERER/$motdepasse/" "$source/.env.example" >"$dest/.env")
   fi
   echo "Démarrage de $app (le premier téléchargement peut être long)"
+  # Le site qui distribue les images limite parfois les téléchargements : trois essais.
+  for _ in 1 2 3; do
+    (cd "$dest" && docker compose pull --quiet --policy missing) && break
+    sleep 20
+  done
   (cd "$dest" && docker compose up -d --quiet-pull)
 done
 
