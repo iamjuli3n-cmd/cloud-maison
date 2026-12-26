@@ -20,7 +20,7 @@ Work is tracked in the [issues](https://github.com/iamjuli3n-cmd/cloud-maison/is
 A shared library of films and series, watchable on the TV.
 
 - [ ] Hardware video transcoding
-- [ ] Jellyfin with one account per person, read-only for the household
+- [x] Jellyfin with one account per person, read-only for the household
 - [ ] TV app connected to the server
 - [ ] Simple page to request a title
 - [ ] Download component: a separate service, maintained outside this repository, that places finished files in an import folder
