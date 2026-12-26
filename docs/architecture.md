@@ -58,6 +58,13 @@ If an application becomes unreachable, remove the filtering until the next Docke
    the application and checks that it responds.
 3. Update the version in `apps/immich/.env.example`.
 
+Before the update, an application with a PostgreSQL database is backed up while it runs. An application that keeps its
+data in a folder, such as Jellyfin, is stopped first; if the backup fails, the previous version starts again. The last
+five backups are kept in `/srv/sauvegardes`, readable by root only: they contain accounts and access tokens.
+[Backup and restore](backup.md#undo-an-update) explains how to use them.
+
+Each application describes its versions and its backup in `app.conf`.
+
 Major versions may require changes to `compose.yml`. The administrator must confirm them with `--majeure`.
 
 ## Backup and recovery

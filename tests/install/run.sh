@@ -61,6 +61,9 @@ serveur /root/depot/tests/install/verify.sh
 [[ $(empreinte) == "$avant" ]] || { echo "ECHEC secrets, versions, conteneurs ou outils modifiés" >&2; exit 1; }
 echo "OK    secrets, versions, conteneurs et outils inchangés"
 
+etape "Mise à jour et restauration de Jellyfin"
+serveur /root/depot/tests/install/update.sh </dev/null
+
 etape "Arrêt brutal de telescreen"
 processus() { serveur systemctl show -P MainPID cloud-maison-telescreen; }
 ancien=$(processus)

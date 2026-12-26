@@ -46,6 +46,18 @@ refuse "ne lit pas les secrets des applications" agent cat /opt/cloud-maison/app
 refuse "ne lit pas les réglages" agent ls /etc/cloud-maison
 ok "peut afficher l'état" agent sudo -n /usr/local/sbin/cloud-maison-etat
 ok "peut lancer une petite mise à jour" permis /usr/local/sbin/cloud-maison-maj immich v4.0.2
+ok "peut lancer une petite mise à jour en deux nombres" permis /usr/local/sbin/cloud-maison-maj jellyfin 12.4
+for version in '12.4; id' ../12.4 12.5-rc1 12; do
+  refuse "ne peut pas demander la version « $version »" permis /usr/local/sbin/cloud-maison-maj jellyfin "$version"
+done
+refuse "ne peut pas choisir une variable" agent sudo -n RACINE=/tmp /usr/local/sbin/cloud-maison-etat
+# Avec un autre dossier, la réponse serait « application inconnue ».
+dossier_impose() {
+  local reponse
+  reponse=$(agent env RACINE=/tmp sudo -n /usr/local/sbin/cloud-maison-maj immich v0.0.1 2>&1)
+  [[ $reponse == *'retour en arrière'* ]]
+}
+ok "les dossiers des commandes sont imposés" dossier_impose
 refuse "ne peut pas lancer une grande mise à jour" permis /usr/local/sbin/cloud-maison-maj immich v5.0.0 --majeure
 refuse "ne peut pas ajouter une commande" permis /usr/local/sbin/cloud-maison-maj immich 'v4.0.2; id'
 refuse "ne peut pas ajouter un argument à l'état" permis /usr/local/sbin/cloud-maison-etat immich

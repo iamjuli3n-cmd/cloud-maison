@@ -27,6 +27,6 @@ systemctl --failed --no-legend --plain
 echo "== Mises à jour Linux en attente"
 apt list --upgradable 2>/dev/null | tail -n +2
 
-echo "== Dernières sauvegardes de bases"
-find /srv/sauvegardes -maxdepth 1 -name '*.sql.gz' -printf '%TY-%Tm-%Td %TH:%TM  %s octets  %f\n' 2>/dev/null | sort | tail -5
+echo "== Dernières sauvegardes"
+find /srv/sauvegardes -maxdepth 1 \( -name '*.sql.gz' -o -name '*.tar.gz' \) -printf '%TY-%Tm-%Td %TH:%TM  %s octets  %f\n' 2>/dev/null | sort | tail -5
 exit 0
