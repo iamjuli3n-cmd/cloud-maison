@@ -13,13 +13,15 @@ SAUVEGARDES=/srv/sauvegardes
 
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
 
-[[ $EUID -eq 0 ]] || erreur "à lancer avec sudo"
+# Les arguments sont vérifiés avant tout le reste.
 [[ $# -ge 2 && $# -le 3 ]] || erreur "usage : cloud-maison-maj APPLICATION VERSION [--majeure]"
 app=$1 cible=$2 majeure=${3:-}
-[[ $app =~ ^[a-z0-9-]+$ && -f $RACINE/$app/app.conf ]] || erreur "application inconnue"
+[[ $app =~ ^[a-z0-9-]+$ ]] || erreur "application inconnue"
 [[ $cible =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || erreur "version invalide"
 [[ -z $majeure || $majeure == --majeure ]] || erreur "option inconnue"
 [[ -z $majeure || ${SUDO_USER:-} != agent ]] || erreur "les grandes versions sont réservées à l'administrateur"
+[[ $EUID -eq 0 ]] || erreur "à lancer avec sudo"
+[[ -f $RACINE/$app/app.conf ]] || erreur "application inconnue"
 
 exec 9>/run/lock/cloud-maison-maj
 flock -n 9 || erreur "une mise à jour est déjà en cours"
