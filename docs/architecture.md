@@ -39,6 +39,7 @@ would be equivalent to administrator access.
 | `cloud-maison-veille` | Every morning | Announce new versions and security advisories, without installing them; alert after three failed checks in a row |
 | `cloud-maison-disques` | Every morning | Alert when a disk shows signs of failure, with [`smart-scan`](https://github.com/iamjuli3n-cmd/homelab#smart-scan) |
 | `cloud-maison-disques-recap` | Every Sunday | Send a summary of the disks, even when all is well |
+| `cloud-maison-telescreen` | All day | Watch temperatures and memory, with [`telescreen`](https://github.com/iamjuli3n-cmd/homelab#telescreen). Alerts only: the automatic shutdown is not enabled yet |
 | `cloud-maison-demarrage` | At startup | Report that the server has started |
 | Debian security fixes | Daily | Install automatically, with a restart at 5 a.m. only if required |
 

@@ -14,6 +14,7 @@ One script turns a fresh Debian installation into a working server.
 - **Private photo library**: [Immich](https://immich.app) receives photos and videos from each phone, with one account per person.
 - **Monitoring**: disk space, network filtering and applications are checked every 10 minutes, with one alert on failure and one on recovery.
 - **Disk health**: [`smart-scan`](https://github.com/iamjuli3n-cmd/homelab#smart-scan) looks for signs of failure every day and sends a weekly summary.
+- **Overheating**: [`telescreen`](https://github.com/iamjuli3n-cmd/homelab#telescreen) watches the temperatures and the memory all day.
 - **Telegram alerts**: sent by [`notif`](https://github.com/iamjuli3n-cmd/homelab), a command-line tool written in Rust.
 - **Controlled updates**: Debian security fixes install themselves. Application updates are announced, then applied on demand after a database backup.
 - **Least privilege**: a restricted maintenance account can check the server and run minor updates, but cannot read photos or secrets.
@@ -50,7 +51,8 @@ Immich is then available at `http://<server>:2283`. The script can be run again 
 existing data, secrets and installed versions.
 
 To receive alerts, create `/etc/cloud-maison/notif.env` from
-[`config/notif.env.example`](config/notif.env.example). Without it, the disks are not checked.
+[`config/notif.env.example`](config/notif.env.example). Without it, the disks and the temperatures
+are not checked. Run `installer.sh` again afterwards.
 
 ## Commands
 

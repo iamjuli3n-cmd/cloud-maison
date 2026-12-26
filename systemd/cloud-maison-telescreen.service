@@ -1,0 +1,15 @@
+[Unit]
+Description=Surveille les températures et la mémoire
+ConditionPathExists=/etc/cloud-maison/notif.env
+
+[Service]
+EnvironmentFile=/etc/cloud-maison/notif.env
+# Alertes seulement : --allow-shutdown sera ajouté après quelques jours sans fausse alerte.
+ExecStart=/usr/local/bin/telescreen
+Restart=always
+RestartSec=10
+# Laisse Linux regrouper les réveils.
+TimerSlackNSec=1s
+
+[Install]
+WantedBy=multi-user.target
