@@ -54,10 +54,21 @@ serveur /root/depot/tests/install/verify.sh
 etape "Deuxième installation"
 empreinte() { serveur sh -c 'sha256sum /opt/cloud-maison/apps/*/.env; docker ps -q --no-trunc | sort; stat -c "%n %Y" /usr/local/bin/*'; }
 avant=$(empreinte)
+# Faux réglages : telescreen démarre, mais aucun message ne peut partir.
+serveur sh -c 'printf "TELEGRAM_BOT_TOKEN=faux\nTELEGRAM_CHAT_ID=0\n" >/etc/cloud-maison/notif.env'
 serveur /root/depot/installer.sh /root/cle.pub </dev/null
 serveur /root/depot/tests/install/verify.sh
 [[ $(empreinte) == "$avant" ]] || { echo "ECHEC secrets, versions, conteneurs ou outils modifiés" >&2; exit 1; }
 echo "OK    secrets, versions, conteneurs et outils inchangés"
+
+etape "Arrêt brutal de telescreen"
+processus() { serveur systemctl show -P MainPID cloud-maison-telescreen; }
+ancien=$(processus)
+serveur systemctl kill -s KILL cloud-maison-telescreen
+sleep 15
+nouveau=$(processus)
+[[ $ancien != 0 && $nouveau != 0 && $nouveau != "$ancien" ]] || { echo "ECHEC telescreen n'a pas redémarré" >&2; exit 1; }
+echo "OK    telescreen redémarré tout seul"
 
 etape "Accès depuis le réseau"
 docker network connect "$nom-dehors" "$nom"

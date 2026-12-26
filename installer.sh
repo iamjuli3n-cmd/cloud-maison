@@ -75,7 +75,10 @@ install -m 644 systemd/cloud-maison-* /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now cloud-maison-veille.timer cloud-maison-sante.timer \
   cloud-maison-disques.timer cloud-maison-disques-recap.timer
-systemctl enable cloud-maison-demarrage.service
+systemctl enable cloud-maison-demarrage.service cloud-maison-telescreen.service
+install -m 644 config/cloud-maison-modules.conf /etc/modules-load.d/cloud-maison.conf
+modprobe drivetemp || echo "Module drivetemp absent : la température des disques ne sera pas surveillée."
+systemctl restart cloud-maison-telescreen.service
 
 etape "6/7 Pare-feu : SSH et applications depuis le réseau local seulement"
 carte=$(ip -4 route show default | awk '{print $5; exit}')

@@ -65,6 +65,13 @@ while read -r empreinte fichier; do
   ok "$outil se lance" "/usr/local/bin/$outil" --version
 done <"$(dirname "$(realpath "$0")")/../../config/homelab.sha256"
 ok "services et minuteries valides" systemd-analyze verify /etc/systemd/system/cloud-maison-*
+ok "telescreen lancé au démarrage" systemctl is-enabled cloud-maison-telescreen
+# Sans réglages Telegram, telescreen ne démarre pas.
+if [[ -f /etc/cloud-maison/notif.env ]]; then
+  ok "telescreen actif" systemctl is-active cloud-maison-telescreen
+else
+  refuse "telescreen attend les réglages Telegram" systemctl is-active cloud-maison-telescreen
+fi
 ok "pare-feu actif" sh -c 'ufw status | grep -q "^Status: active"'
 ok "ports publiés filtrés" iptables -C DOCKER-USER -j CLOUD-MAISON
 # cloud-maison-demarrage réessaie tant que notif n'est pas configuré.
