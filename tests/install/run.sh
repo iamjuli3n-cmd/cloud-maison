@@ -23,9 +23,9 @@ etape() { printf '\n##### %s\n' "$*"; }
 serveur() { docker exec "$nom" "$@"; }
 # Appelle Immich depuis une autre machine du réseau indiqué.
 appeler() {
-  local reseau=$1 adresse
+  local reseau=$1 port=$2 chemin=$3 adresse
   adresse=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$reseau\").IPAddress}}" "$nom")
-  docker run --rm --network "$reseau" --entrypoint curl "$image" -fsS -o /dev/null --max-time 5 "http://$adresse:2283/api/server/ping"
+  docker run --rm --network "$reseau" --entrypoint curl "$image" -fsS -o /dev/null --max-time 5 "http://$adresse:$port$chemin"
 }
 
 etape "Faux serveur"
@@ -75,12 +75,33 @@ echo "OK    telescreen redémarré tout seul"
 
 etape "Accès depuis le réseau"
 docker network connect "$nom-dehors" "$nom"
-appeler "$nom-local" || { echo "ECHEC Immich inaccessible depuis le réseau local" >&2; exit 1; }
-echo "OK    accessible depuis le réseau local"
-if appeler "$nom-dehors" 2>/dev/null; then echo "ECHEC Immich accessible depuis un autre réseau" >&2; exit 1; fi
-# Sans le filtrage, le même appel doit passer : sinon, le test ne prouve rien.
+adresses=("immich 2283 /api/server/ping" "jellyfin 8096 /health")
+for ligne in "${adresses[@]}"; do
+  read -r app port chemin <<<"$ligne"
+  appeler "$nom-local" "$port" "$chemin" || { echo "ECHEC $app inaccessible depuis le réseau local" >&2; exit 1; }
+  echo "OK    $app accessible depuis le réseau local"
+  if appeler "$nom-dehors" "$port" "$chemin" 2>/dev/null; then echo "ECHEC $app accessible depuis un autre réseau" >&2; exit 1; fi
+done
+# Sans le filtrage, les mêmes appels doivent passer : sinon, le test ne prouve rien.
 serveur iptables -D DOCKER-USER -j CLOUD-MAISON
-appeler "$nom-dehors" || { echo "ECHEC témoin : l'autre réseau ne joint pas le serveur" >&2; exit 1; }
-echo "OK    bloqué depuis un autre réseau"
+for ligne in "${adresses[@]}"; do
+  read -r app port chemin <<<"$ligne"
+  appeler "$nom-dehors" "$port" "$chemin" || { echo "ECHEC témoin : l'autre réseau ne joint pas $app" >&2; exit 1; }
+  echo "OK    $app bloqué depuis un autre réseau"
+done
+serveur systemctl restart cloud-maison-parefeu
+
+etape "Alerte quand Jellyfin s'arrête"
+# Faux notif, qui écrit les messages dans un fichier.
+serveur sh -c 'printf "#!/bin/sh\necho \"\$*\" >>/tmp/messages\n" >/usr/local/bin/notif; : >/tmp/messages'
+serveur docker stop jellyfin >/dev/null
+serveur cloud-maison-sante
+serveur grep -q 'critical.*jellyfin ne répond plus' /tmp/messages || { echo "ECHEC aucune alerte" >&2; exit 1; }
+serveur docker start jellyfin >/dev/null
+sleep 15
+serveur cloud-maison-sante
+serveur grep -q 'info.*jellyfin.*répond de nouveau' /tmp/messages || { echo "ECHEC aucun message de retour" >&2; exit 1; }
+[[ $(serveur grep -c . /tmp/messages) == 2 ]] || { echo "ECHEC messages en trop" >&2; exit 1; }
+echo "OK    une alerte, puis un message de retour"
 
 etape "Tout est bon"

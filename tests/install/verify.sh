@@ -37,6 +37,15 @@ for conf in /opt/cloud-maison/apps/*/app.conf; do
   ok "$(basename "$(dirname "$conf")") répond" curl -fsS --max-time 10 "$URL_SANTE"
 done
 
+echo "== Jellyfin"
+ok "tourne sans droits d'administrateur" test "$(docker exec jellyfin id -u)" = 8096
+ok "lit la bibliothèque" docker exec jellyfin ls /media/films /media/series
+refuse "ne peut pas écrire dans la bibliothèque" docker exec jellyfin touch /media/films/essai
+refuse "ne peut pas y écrire, même en administrateur" docker exec -u 0 jellyfin touch /media/films/essai
+refuse "ne voit pas les photos" docker exec -u 0 jellyfin ls /srv/photos
+refuse "ne voit pas les fichiers à importer" docker exec -u 0 jellyfin ls /srv/media/import
+ok "mémoire limitée à 2 Go" test "$(docker inspect -f '{{.HostConfig.Memory}}' jellyfin)" = 2147483648
+
 echo "== Compte agent"
 ok "le compte existe" id agent
 refuse "pas dans le groupe docker" sh -c 'id -nG agent | grep -qw docker'

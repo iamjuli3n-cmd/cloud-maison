@@ -12,12 +12,14 @@
 | Topic | Choice | Reason |
 |---|---|---|
 | Photos | Official Immich server | Designed for phone uploads |
+| Films and series | Official Jellyfin server | Free, without an account outside the server |
 | Image recognition | Off by default | Saves memory on an 8 GB machine; enabled with `COMPOSE_PROFILES=ia` |
 | Accounts | One per person | Private libraries; the administrator keeps technical access to the files |
 | Deployment | Bash and Docker Compose | Simple enough for a single machine |
 | Versions | Pinned | No unexpected application upgrade |
 | Tools from `homelab` | Latest release, installed when `installer.sh` runs | Nothing is compiled on the server, and nothing changes until the administrator decides |
 | Published ports | Local network only, filtered in the `DOCKER-USER` chain | Docker publishes ports without going through `ufw` |
+| Jellyfin | Own unprivileged user, read-only library, 2 GB of memory at most | A problem in Jellyfin affects neither the photos nor Immich |
 | Containers | `no-new-privileges`, logs limited to 30 MB each | Fewer rights, and no disk filled by logs |
 | Disk encryption | None | The server restarts without a password |
 
@@ -30,6 +32,18 @@
 
 `agent` cannot read photos, backups or secrets. Neither account belongs to the `docker` group, which
 would be equivalent to administrator access.
+
+## Films and series
+
+| Folder | Content | Access from Jellyfin |
+|---|---|---|
+| `/srv/media/library/films` | Films | Read-only |
+| `/srv/media/library/series` | Series | Read-only |
+| `/srv/media/import` | Files waiting to be imported | None |
+| `/srv/jellyfin` | Accounts, settings and cache | Read and write |
+
+Name films `Title (Year)/Title (Year).mkv` and episodes `Title (Year)/Season 01/Title S01E01.mkv`. In Jellyfin, the
+libraries are `/media/films` and `/media/series`.
 
 ## Scheduled tasks
 

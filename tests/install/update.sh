@@ -4,14 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
 
-app=jellyfin-essai
+app=jellyfin
 dossier=/opt/cloud-maison/apps/$app
-donnees=/srv/$app
-url=http://127.0.0.1:18096
+url=http://127.0.0.1:8096
 avant=12.3 apres=12.4
 
 rate() { echo "ECHEC $*" >&2; exit 1; }
-trap 'cd /; docker compose --project-directory "$dossier" down >/dev/null 2>&1 || true; rm -rf "$dossier" "$donnees" "$donnees"-*' EXIT
 
 prete() {
   for _ in $(seq 60); do
@@ -41,14 +39,21 @@ verifier() {
   [[ $(films | jq -r '.Items[0].UserData.Played') == true ]] || rate "le film déjà vu a été oublié"
 }
 
-mkdir -p "$dossier" "$donnees"/{config,cache} "$donnees/films/Essai (2026)"
-cp jellyfin/compose.yml jellyfin/app.conf "$dossier/"
-echo "JELLYFIN_VERSION=$avant" >"$dossier/.env"
+# Ce test efface les comptes de Jellyfin : jamais ailleurs que dans le faux serveur, qui est un conteneur.
+systemd-detect-virt --quiet --container || rate "refusé : ce n'est pas un serveur de test"
+
+# Repart d'un Jellyfin vide, dans la version précédente.
 cd "$dossier"
+docker compose down
+rm -rf /srv/jellyfin/config/* /srv/jellyfin/cache/*
+sed -i "s/^JELLYFIN_VERSION=.*/JELLYFIN_VERSION=$avant/" .env
 docker compose up -d --quiet-pull
 prete
-docker compose exec -T jellyfin /usr/lib/jellyfin-ffmpeg/ffmpeg -v error -f lavfi -i testsrc2=duration=5:size=320x240:rate=10 \
-  -pix_fmt yuv420p "/films/Essai (2026)/Essai (2026).mkv"
+# Fabrique un film libre de droits, sans passer par le Jellyfin installé : il ne peut pas écrire ici.
+mkdir -p "/srv/media/library/films/Essai (2026)"
+docker run --rm -v /srv/media/library/films:/films --entrypoint /usr/lib/jellyfin-ffmpeg/ffmpeg "docker.io/jellyfin/jellyfin:$avant" \
+  -v error -f lavfi -i testsrc2=duration=5:size=640x360:rate=24 -f lavfi -i sine=duration=5 \
+  -c:v libx264 -pix_fmt yuv420p -c:a aac "/films/Essai (2026)/Essai (2026).mkv"
 
 # Le premier démarrage de Jellyfin, sans navigateur.
 for _ in $(seq 30); do api GET /Startup/User >/dev/null 2>&1 && break; sleep 2; done
@@ -56,7 +61,7 @@ api POST /Startup/Configuration -d '{"UICulture":"fr","MetadataCountryCode":"FR"
 api POST /Startup/User -d '{"Name":"essai","Password":"essai-jetable"}'
 api POST /Startup/Complete
 connexion || rate "compte non créé"
-api POST '/Library/VirtualFolders?name=Films&collectionType=movies&paths=%2Ffilms&refreshLibrary=true' -d '{"LibraryOptions":{}}'
+api POST '/Library/VirtualFolders?name=Films&collectionType=movies&paths=%2Fmedia%2Ffilms&refreshLibrary=true' -d '{"LibraryOptions":{}}'
 for _ in $(seq 60); do
   film=$(films | jq -r '.Items[0].Id // empty')
   [[ -n $film ]] && break
@@ -66,6 +71,11 @@ done
 api POST "/UserPlayedItems/$film" >/dev/null
 verifier "$avant"
 echo "OK    Jellyfin $avant : compte créé, film vu"
+
+lire() { api GET "/Videos/$film/stream$1" -o /tmp/lecture && [[ $(stat -c %s /tmp/lecture) -gt 10000 ]]; }
+lire '?static=true' || rate "lecture directe"
+lire '.mp4?videoCodec=h264&audioCodec=aac&videoBitRate=300000&width=320' || rate "lecture convertie"
+echo "OK    film lu directement, puis converti"
 
 cloud-maison-maj "$app" "$apres"
 prete

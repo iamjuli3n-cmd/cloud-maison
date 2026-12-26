@@ -12,6 +12,7 @@ One script turns a fresh Debian installation into a working server.
 ## Features
 
 - **Private photo library**: [Immich](https://immich.app) receives photos and videos from each phone, with one account per person.
+- **Film and series library**: [Jellyfin](https://jellyfin.org) plays them on every device at home. It can read the library, never change it.
 - **Monitoring**: disk space, network filtering and applications are checked every 10 minutes, with one alert on failure and one on recovery.
 - **Disk health**: [`smart-scan`](https://github.com/iamjuli3n-cmd/homelab#smart-scan) looks for signs of failure every day and sends a weekly summary.
 - **Overheating**: [`telescreen`](https://github.com/iamjuli3n-cmd/homelab#telescreen) watches the temperatures and the memory all day.
@@ -47,7 +48,8 @@ cd cloud-maison
 sudo ./installer.sh path/to/key.pub
 ```
 
-Immich is then available at `http://<server>:2283`. The script can be run again safely: it keeps
+Immich is then available at `http://<server>:2283` and Jellyfin at `http://<server>:8096`. Open both right away and
+create the administrator account: until then, anyone on the local network could do it. The script can be run again safely: it keeps
 existing data, secrets and installed versions.
 
 To receive alerts, create `/etc/cloud-maison/notif.env` from

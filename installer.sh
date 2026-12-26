@@ -54,6 +54,11 @@ install -m 440 config/sudoers-agent /etc/sudoers.d/cloud-maison-agent
 etape "4/7 Dossiers protégés"
 install -d -m 700 /etc/cloud-maison /opt/cloud-maison /opt/cloud-maison/apps /var/lib/cloud-maison
 install -d -m 700 /srv/photos /srv/immich /srv/sauvegardes
+# Jellyfin tourne avec son propre compte. Son numéro est aussi dans apps/jellyfin/compose.yml.
+getent group jellyfin >/dev/null || groupadd --gid 8096 jellyfin
+id jellyfin &>/dev/null || useradd --uid 8096 --gid 8096 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin jellyfin
+install -d -m 700 -o jellyfin -g jellyfin /srv/jellyfin /srv/jellyfin/config /srv/jellyfin/cache
+install -d -m 755 /srv/media /srv/media/library /srv/media/library/films /srv/media/library/series /srv/media/import
 
 etape "5/7 Commandes et surveillance"
 # Outils du dépôt homelab, toujours dans leur dernière version publiée.
