@@ -58,11 +58,8 @@ Major versions may require changes to `compose.yml`. The administrator must conf
 
 ## Backup and recovery
 
-This repository rebuilds the system, not its data. Keep separate copies of:
-
-- `/srv`: photos and application data
-- `/etc/cloud-maison/notif.env`: Telegram settings
-- `/opt/cloud-maison/apps/*/.env`: application secrets
+This repository rebuilds the system, not its data. [Backup and restore](backup.md) explains how to copy the
+photos, the database and the settings to an external disk, then restore them.
 
 There is no automatic backup of photos. When reinstalling Debian on the same disk, do not format the
 `/srv` partition.
