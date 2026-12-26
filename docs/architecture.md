@@ -16,7 +16,7 @@
 | Accounts | One per person | Private libraries; the administrator keeps technical access to the files |
 | Deployment | Bash and Docker Compose | Simple enough for a single machine |
 | Versions | Pinned | No unexpected application upgrade |
-| Tools from `homelab` | Release binaries, pinned with their checksum in `config/homelab.sha256` | Nothing is compiled on the server, and a modified file is refused |
+| Tools from `homelab` | Latest release, installed when `installer.sh` runs | Nothing is compiled on the server, and nothing changes until the administrator decides |
 | Published ports | Local network only, filtered in the `DOCKER-USER` chain | Docker publishes ports without going through `ufw` |
 | Containers | `no-new-privileges`, logs limited to 30 MB each | Fewer rights, and no disk filled by logs |
 | Disk encryption | None | The server restarts without a password |

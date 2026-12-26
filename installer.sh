@@ -56,20 +56,26 @@ install -d -m 700 /etc/cloud-maison /opt/cloud-maison /opt/cloud-maison/apps /va
 install -d -m 700 /srv/photos /srv/immich /srv/sauvegardes
 
 etape "5/7 Commandes et surveillance"
-# Outils du dépôt homelab : config/homelab.sha256 fixe leur version et l'empreinte de chaque fichier.
+# Outils du dépôt homelab, toujours dans leur dernière version publiée.
+homelab=https://github.com/iamjuli3n-cmd/homelab/releases
+telecharger() { curl -fsSL --retry 5 --retry-all-errors "$@"; }
+# GitHub renvoie vers l'adresse de la dernière version, qui se termine par son numéro.
+version=$(telecharger -o /dev/null -w '%{url_effective}' "$homelab/latest") || erreur "dernière version de homelab introuvable"
+version=${version##*/}
+[[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || erreur "version de homelab inattendue : $version"
+echo "homelab $version"
 temporaire=$(mktemp -d)
 trap 'rm -rf "$temporaire"' EXIT
-while read -r empreinte fichier; do
-  outil=${fichier%%-v[0-9]*}
-  version=${fichier#"$outil-"}
-  version=${version%%-*}
+for outil in notif smart-scan; do
+  fichier=$outil-$version-x86_64-linux
+  telecharger -o "$temporaire/$fichier.sha256" "$homelab/download/$version/$fichier.sha256"
+  empreinte=$(awk '{print $1; exit}' "$temporaire/$fichier.sha256")
   sha256sum -c --status <<<"$empreinte  /usr/local/bin/$outil" 2>/dev/null && continue
-  echo "Installation de $outil $version"
-  curl -fsSL --retry 5 --retry-all-errors -o "$temporaire/$fichier" \
-    "https://github.com/iamjuli3n-cmd/homelab/releases/download/$version/$fichier"
-  sha256sum -c --quiet <<<"$empreinte  $temporaire/$fichier" || erreur "$fichier : empreinte incorrecte"
+  echo "Installation de $outil"
+  telecharger -o "$temporaire/$fichier" "$homelab/download/$version/$fichier"
+  sha256sum -c --quiet <<<"$empreinte  $temporaire/$fichier" || erreur "$fichier : téléchargement abîmé"
   install -m 755 "$temporaire/$fichier" "/usr/local/bin/$outil"
-done <config/homelab.sha256
+done
 install -m 755 bin/cloud-maison-* /usr/local/sbin/
 install -m 644 systemd/cloud-maison-* /etc/systemd/system/
 systemctl daemon-reload

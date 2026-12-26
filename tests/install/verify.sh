@@ -59,11 +59,9 @@ for service in docker cloud-maison-parefeu cloud-maison-sante.timer cloud-maison
   ok "$service actif" systemctl is-active "$service"
   ok "$service lancé au démarrage" systemctl is-enabled "$service"
 done
-while read -r empreinte fichier; do
-  outil=${fichier%%-v[0-9]*}
-  ok "$outil : version prévue" sha256sum -c <<<"$empreinte  /usr/local/bin/$outil"
+for outil in notif smart-scan; do
   ok "$outil se lance" "/usr/local/bin/$outil" --version
-done <"$(dirname "$(realpath "$0")")/../../config/homelab.sha256"
+done
 ok "services et minuteries valides" systemd-analyze verify /etc/systemd/system/cloud-maison-*
 ok "pare-feu actif" sh -c 'ufw status | grep -q "^Status: active"'
 ok "ports publiés filtrés" iptables -C DOCKER-USER -j CLOUD-MAISON
