@@ -13,7 +13,7 @@ Work is tracked in the [issues](https://github.com/iamjuli3n-cmd/cloud-maison/is
 
 - [x] Automatic checks before each push and merge
 - [x] Installation tested on a clean Debian system
-- [ ] Protected main branch, releases and documented deployment
+- [x] Protected main branch, releases and documented deployment
 
 ## Version 2: Jellyfin
 

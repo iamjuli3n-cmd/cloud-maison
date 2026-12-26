@@ -89,4 +89,4 @@ applications, the rights of the maintenance account and the network filtering. T
 | `systemd/` | Scheduled checks |
 | `config/` | System configuration and example settings |
 | `tests/` | Automated tests, run by `check.sh` |
-| `docs/` | Architecture and [roadmap](docs/roadmap.md) |
+| `docs/` | Architecture, [deployment](docs/deployment.md), [backup](docs/backup.md) and [roadmap](docs/roadmap.md) |

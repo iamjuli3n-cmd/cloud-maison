@@ -54,6 +54,7 @@ refuse "ne peut pas ouvrir une session administrateur" permis /bin/bash
 refuse "ne peut pas lire un fichier avec sudo" permis /bin/cat /etc/shadow
 
 echo "== Système"
+ok "version installée affichée" sh -c 'cloud-maison-etat | grep -E "^cloud-maison (v[0-9]|[0-9a-f]{7})"'
 for service in docker cloud-maison-parefeu cloud-maison-sante.timer cloud-maison-veille.timer \
   cloud-maison-disques.timer cloud-maison-disques-recap.timer; do
   ok "$service actif" systemctl is-active "$service"
