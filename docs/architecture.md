@@ -16,6 +16,7 @@
 | Accounts | One per person | Private libraries; the administrator keeps technical access to the files |
 | Deployment | Bash and Docker Compose | Simple enough for a single machine |
 | Versions | Pinned | No unexpected application upgrade |
+| Tools from `homelab` | Release binaries, pinned with their checksum in `config/homelab.sha256` | Nothing is compiled on the server, and a modified file is refused |
 | Published ports | Local network only, filtered in the `DOCKER-USER` chain | Docker publishes ports without going through `ufw` |
 | Containers | `no-new-privileges`, logs limited to 30 MB each | Fewer rights, and no disk filled by logs |
 | Disk encryption | None | The server restarts without a password |
@@ -36,6 +37,8 @@ would be equivalent to administrator access.
 |---|---|---|
 | `cloud-maison-sante` | Every 10 minutes | Check disk space, network filtering and applications |
 | `cloud-maison-veille` | Every morning | Announce new versions and security advisories, without installing them; alert after three failed checks in a row |
+| `cloud-maison-disques` | Every morning | Alert when a disk shows signs of failure, with [`smart-scan`](https://github.com/iamjuli3n-cmd/homelab#smart-scan) |
+| `cloud-maison-disques-recap` | Every Sunday | Send a summary of the disks, even when all is well |
 | `cloud-maison-demarrage` | At startup | Report that the server has started |
 | Debian security fixes | Daily | Install automatically, with a restart at 5 a.m. only if required |
 

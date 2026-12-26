@@ -56,10 +56,25 @@ install -d -m 700 /etc/cloud-maison /opt/cloud-maison /opt/cloud-maison/apps /va
 install -d -m 700 /srv/photos /srv/immich /srv/sauvegardes
 
 etape "5/7 Commandes et surveillance"
+# Outils du dépôt homelab : config/homelab.sha256 fixe leur version et l'empreinte de chaque fichier.
+temporaire=$(mktemp -d)
+trap 'rm -rf "$temporaire"' EXIT
+while read -r empreinte fichier; do
+  outil=${fichier%%-v[0-9]*}
+  version=${fichier#"$outil-"}
+  version=${version%%-*}
+  sha256sum -c --status <<<"$empreinte  /usr/local/bin/$outil" 2>/dev/null && continue
+  echo "Installation de $outil $version"
+  curl -fsSL --retry 5 --retry-all-errors -o "$temporaire/$fichier" \
+    "https://github.com/iamjuli3n-cmd/homelab/releases/download/$version/$fichier"
+  sha256sum -c --quiet <<<"$empreinte  $temporaire/$fichier" || erreur "$fichier : empreinte incorrecte"
+  install -m 755 "$temporaire/$fichier" "/usr/local/bin/$outil"
+done <config/homelab.sha256
 install -m 755 bin/cloud-maison-* /usr/local/sbin/
 install -m 644 systemd/cloud-maison-* /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now cloud-maison-veille.timer cloud-maison-sante.timer
+systemctl enable --now cloud-maison-veille.timer cloud-maison-sante.timer \
+  cloud-maison-disques.timer cloud-maison-disques-recap.timer
 systemctl enable cloud-maison-demarrage.service
 
 etape "6/7 Pare-feu : SSH et applications depuis le réseau local seulement"
@@ -93,4 +108,4 @@ for source in apps/*/; do
 done
 
 etape "Terminé"
-[[ -x /usr/local/bin/notif && -f /etc/cloud-maison/notif.env ]] || echo "À faire : installer notif pour recevoir les alertes Telegram."
+[[ -f /etc/cloud-maison/notif.env ]] || echo "À faire : créer /etc/cloud-maison/notif.env pour recevoir les alertes Telegram."

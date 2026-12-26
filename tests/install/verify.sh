@@ -54,10 +54,17 @@ refuse "ne peut pas ouvrir une session administrateur" permis /bin/bash
 refuse "ne peut pas lire un fichier avec sudo" permis /bin/cat /etc/shadow
 
 echo "== Système"
-for service in docker cloud-maison-parefeu cloud-maison-sante.timer cloud-maison-veille.timer; do
+for service in docker cloud-maison-parefeu cloud-maison-sante.timer cloud-maison-veille.timer \
+  cloud-maison-disques.timer cloud-maison-disques-recap.timer; do
   ok "$service actif" systemctl is-active "$service"
   ok "$service lancé au démarrage" systemctl is-enabled "$service"
 done
+while read -r empreinte fichier; do
+  outil=${fichier%%-v[0-9]*}
+  ok "$outil : version prévue" sha256sum -c <<<"$empreinte  /usr/local/bin/$outil"
+  ok "$outil se lance" "/usr/local/bin/$outil" --version
+done <"$(dirname "$(realpath "$0")")/../../config/homelab.sha256"
+ok "services et minuteries valides" systemd-analyze verify /etc/systemd/system/cloud-maison-*
 ok "pare-feu actif" sh -c 'ufw status | grep -q "^Status: active"'
 ok "ports publiés filtrés" iptables -C DOCKER-USER -j CLOUD-MAISON
 # cloud-maison-demarrage réessaie tant que notif n'est pas configuré.
