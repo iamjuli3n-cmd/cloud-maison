@@ -100,3 +100,31 @@ faille() { echo '[{"ghsa_id":"GHSA-aaaa-bbbb-cccc","severity":"high","html_url":
   [ "$status" -eq 0 ]
   [ "$(envois)" -eq 1 ]
 }
+
+jellyfin() {
+  rm -r "$RACINE/immich"
+  mkdir "$RACINE/jellyfin"
+  printf 'DEPOT=a/b\nVARIABLE_VERSION=VERSION\nPREFIXE_ETIQUETTE=v\n' >"$RACINE/jellyfin/app.conf"
+  echo "VERSION=$1" >"$RACINE/jellyfin/.env"
+  VERSION="{\"tag_name\":\"$2\"}"
+}
+
+@test "jellyfin : même version avec ou sans v, aucune annonce" {
+  jellyfin 12.4 v12.4
+  veille
+  [ "$status" -eq 0 ]
+  [ "$(envois)" -eq 0 ]
+}
+
+@test "jellyfin : version à taper annoncée, sans parler de grande version" {
+  jellyfin 12.9 v12.10
+  veille
+  grep -q '^info|jellyfin 12.10 disponible|' "$ENVOIS"
+  ! grep -q 'Grande version' "$ENVOIS"
+}
+
+@test "jellyfin : grande version signalée" {
+  jellyfin 12.4 v13.0
+  veille
+  grep -q 'Grande version' "$ENVOIS"
+}

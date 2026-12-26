@@ -118,4 +118,34 @@ photos missing from the copy.
 6. Sign in to Immich with an account from the copy, then open an album, a photo and a video.
 7. Unmount the disk. When everything has been checked, `/srv/immich/postgres-before-restore` can be deleted.
 
+## Undo an update
+
+`cloud-maison-maj` keeps a copy in `/srv/sauvegardes` before each update.
+
+For an application saved as a folder (`.tar.gz`), such as Jellyfin, replace the three values at the top. Anything that
+changed since the update is lost.
+
+```bash
+sudo -i
+```
+
+```bash
+app=jellyfin
+version=12.3
+archive=/srv/sauvegardes/jellyfin-12.3-DATE.tar.gz
+
+cd /opt/cloud-maison/apps/$app
+. ./app.conf
+docker compose down
+mv "$DOSSIER_CONFIG" "$DOSSIER_CONFIG-before-restore"
+tar -C "$(dirname "$DOSSIER_CONFIG")" -xpzf "$archive"
+sed -i "s/^$VARIABLE_VERSION=.*/$VARIABLE_VERSION=$version/" .env
+docker compose up -d
+```
+
+When everything has been checked, the `-before-restore` folder can be deleted.
+
+For Immich (`.sql.gz`), follow steps 3 and 4 of the restore above, with this file and the previous version. The photos do
+not need to be copied.
+
 See also the [Immich documentation](https://docs.immich.app/administration/backup-and-restore).

@@ -8,8 +8,10 @@ set -euo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 umask 077
 
-RACINE=/opt/cloud-maison/apps
-SAUVEGARDES=/srv/sauvegardes
+# Modifiables pour les tests. sudo efface ces variables : le compte agent ne peut pas les choisir.
+RACINE=${RACINE:-/opt/cloud-maison/apps}
+SAUVEGARDES=${SAUVEGARDES:-/srv/sauvegardes}
+VERROU=${VERROU:-/run/lock/cloud-maison-maj}
 
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
 
@@ -17,39 +19,51 @@ erreur() { echo "ERREUR : $*" >&2; exit 1; }
 [[ $# -ge 2 && $# -le 3 ]] || erreur "usage : cloud-maison-maj APPLICATION VERSION [--majeure]"
 app=$1 cible=$2 majeure=${3:-}
 [[ $app =~ ^[a-z0-9-]+$ ]] || erreur "application inconnue"
-[[ $cible =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || erreur "version invalide"
+[[ $cible =~ ^v?[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || erreur "version invalide"
 [[ -z $majeure || $majeure == --majeure ]] || erreur "option inconnue"
 [[ -z $majeure || ${SUDO_USER:-} != agent ]] || erreur "les grandes versions sont réservées à l'administrateur"
-[[ $EUID -eq 0 ]] || erreur "à lancer avec sudo"
+[[ $(id -u) -eq 0 ]] || erreur "à lancer avec sudo"
 [[ -f $RACINE/$app/app.conf ]] || erreur "application inconnue"
 
-exec 9>/run/lock/cloud-maison-maj
+exec 9>"$VERROU"
 flock -n 9 || erreur "une mise à jour est déjà en cours"
 
 cd "$RACINE/$app"
+PREFIXE_ETIQUETTE="" SERVICE_BASE="" DOSSIER_CONFIG=""
 # shellcheck source=/dev/null
 . ./app.conf
 actuelle=$(sed -n "s/^${VARIABLE_VERSION}=//p" .env)
-[[ $actuelle =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || erreur "version actuelle illisible"
+[[ $actuelle =~ ^v?[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || erreur "version actuelle illisible"
 
-[[ $cible != "$actuelle" ]] || { echo "$app est déjà en $cible"; exit 0; }
+[[ ${cible#v} != "${actuelle#v}" ]] || { echo "$app est déjà en $cible"; exit 0; }
 [[ $(printf '%s\n%s\n' "${actuelle#v}" "${cible#v}" | sort -V | tail -1) == "${cible#v}" ]] ||
   erreur "retour en arrière refusé ($actuelle vers $cible)"
 if [[ $(cut -d. -f1 <<<"${actuelle#v}") != $(cut -d. -f1 <<<"${cible#v}") && -z $majeure ]]; then
   erreur "$cible est une grande version : lire les notes de version, puis utiliser --majeure"
 fi
 
-publication=$(curl -fsS --max-time 30 "https://api.github.com/repos/$DEPOT/releases/tags/$cible") ||
+publication=$(curl -fsS --max-time 30 "https://api.github.com/repos/$DEPOT/releases/tags/$PREFIXE_ETIQUETTE$cible") ||
   erreur "$cible n'est pas une version publiée de $DEPOT"
 [[ $(jq -r '.draft or .prerelease' <<<"$publication") == false ]] || erreur "$cible est une préversion"
 
 echo "1/4 Téléchargement de $app $cible (l'application tourne encore)"
-env "$VARIABLE_VERSION=$cible" docker compose pull --quiet
+(export "$VARIABLE_VERSION=$cible" && docker compose pull --quiet)
 
-if [[ -n ${SERVICE_BASE:-} ]]; then
+mkdir -p "$SAUVEGARDES"
+fichier="" arretee=""
+# Si la sauvegarde échoue ou est interrompue, la version actuelle repart.
+nettoyer() {
+  local code=$?
+  [[ -z $fichier ]] || rm -f "$fichier.partiel"
+  [[ -z $arretee ]] || { echo "Redémarrage de $app $actuelle"; docker compose up -d --quiet-pull; }
+  exit "$code"
+}
+trap nettoyer EXIT
+
+if [[ -n $SERVICE_BASE ]]; then
   echo "2/4 Sauvegarde de la base"
-  mkdir -p "$SAUVEGARDES"
-  fichier=$SAUVEGARDES/$app-$actuelle-$(date +%Y%m%d-%H%M%S).sql.gz
+  extension=sql.gz
+  fichier=$SAUVEGARDES/$app-$actuelle-$(date +%Y%m%d-%H%M%S).$extension
   # Les variables sont celles du conteneur, d'où les guillemets simples.
   # shellcheck disable=SC2016
   docker compose exec -T "$SERVICE_BASE" sh -c 'exec pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DB"' |
@@ -57,17 +71,32 @@ if [[ -n ${SERVICE_BASE:-} ]]; then
   fin=$(zcat "$fichier.partiel" | tail -20)
   [[ $fin == *'PostgreSQL database dump complete'* ]] ||
     erreur "sauvegarde incomplète, rien n'a été changé"
+elif [[ -n $DOSSIER_CONFIG ]]; then
+  echo "2/4 Arrêt de $app, puis sauvegarde de sa configuration"
+  [[ -d $DOSSIER_CONFIG ]] || erreur "dossier de configuration introuvable : $DOSSIER_CONFIG"
+  extension=tar.gz
+  fichier=$SAUVEGARDES/$app-$actuelle-$(date +%Y%m%d-%H%M%S).$extension
+  parent=$(dirname "$DOSSIER_CONFIG") nom=$(basename "$DOSSIER_CONFIG")
+  # Application arrêtée : une base copiée pendant une écriture peut être inutilisable.
+  arretee=oui
+  docker compose stop
+  tar -C "$parent" -czf "$fichier.partiel" -- "$nom" || erreur "sauvegarde impossible, version inchangée"
+  # Relit l'archive et la compare au dossier.
+  tar -C "$parent" -dzf "$fichier.partiel" || erreur "sauvegarde incomplète, version inchangée"
+else
+  echo "2/4 Rien à sauvegarder"
+fi
+if [[ -n $fichier ]]; then
   mv "$fichier.partiel" "$fichier"
   echo "    $fichier"
   # Garde les 5 dernières sauvegardes de cette application.
-  find "$SAUVEGARDES" -maxdepth 1 -name "$app-*.sql.gz" -printf '%T@ %p\n' | sort -rn | tail -n +6 | cut -d' ' -f2- |
+  find "$SAUVEGARDES" -maxdepth 1 -name "$app-*.$extension" -printf '%T@ %p\n' | sort -rn | tail -n +6 | cut -d' ' -f2- |
     xargs -r -d '\n' rm --
-else
-  echo "2/4 Pas de base à sauvegarder"
 fi
 
 echo "3/4 Redémarrage de $app"
 sed -i "s/^${VARIABLE_VERSION}=.*/${VARIABLE_VERSION}=$cible/" .env
+arretee=""
 docker compose up -d --quiet-pull
 
 echo "4/4 Vérification"
@@ -79,4 +108,4 @@ for _ in $(seq 60); do
   sleep 5
 done
 docker compose ps
-erreur "$app ne répond pas après 5 minutes. Rien d'autre n'a été tenté ; base sauvegardée : ${fichier:-aucune}"
+erreur "$app ne répond pas après 5 minutes. Rien d'autre n'a été tenté ; sauvegarde : ${fichier:-aucune}"
