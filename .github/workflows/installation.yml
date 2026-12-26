@@ -1,0 +1,46 @@
+name: Installation
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A job skipped with "if" counts as passed, unlike a workflow skipped with "paths".
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.compare.outputs.needed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Look for changes that affect the installation
+        id: compare
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- installer.sh apps bin config systemd tests/install .github/workflows/installation.yml; then
+            echo "needed=false" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  install:
+    needs: changes
+    if: needs.changes.outputs.needed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install twice on a disposable Debian 13 and check the result
+        run: tests/install/run.sh
