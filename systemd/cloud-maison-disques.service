@@ -1,0 +1,11 @@
+[Unit]
+Description=Cherche les signes de panne des disques
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/cloud-maison/notif.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/cloud-maison/notif.env
+ExecStart=/usr/local/bin/smart-scan check
+TimeoutStartSec=5min

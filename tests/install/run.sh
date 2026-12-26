@@ -52,12 +52,12 @@ serveur /root/depot/installer.sh /root/cle.pub </dev/null
 serveur /root/depot/tests/install/verify.sh
 
 etape "Deuxième installation"
-empreinte() { serveur sh -c 'sha256sum /opt/cloud-maison/apps/*/.env; docker ps -q --no-trunc | sort'; }
+empreinte() { serveur sh -c 'sha256sum /opt/cloud-maison/apps/*/.env; docker ps -q --no-trunc | sort; stat -c "%n %Y" /usr/local/bin/*'; }
 avant=$(empreinte)
 serveur /root/depot/installer.sh /root/cle.pub </dev/null
 serveur /root/depot/tests/install/verify.sh
-[[ $(empreinte) == "$avant" ]] || { echo "ECHEC secrets, versions ou conteneurs modifiés" >&2; exit 1; }
-echo "OK    secrets, versions et conteneurs inchangés"
+[[ $(empreinte) == "$avant" ]] || { echo "ECHEC secrets, versions, conteneurs ou outils modifiés" >&2; exit 1; }
+echo "OK    secrets, versions, conteneurs et outils inchangés"
 
 etape "Accès depuis le réseau"
 docker network connect "$nom-dehors" "$nom"
