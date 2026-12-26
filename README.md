@@ -60,6 +60,19 @@ To receive alerts, install a [`notif` release](https://github.com/iamjuli3n-cmd/
 | `sudo cloud-maison-maj immich v4.0.2` | Update an application |
 | `sudo cloud-maison-alerte info "Title" "Message"` | Send an alert |
 
+## Development
+
+`check.sh` checks the scripts, the configuration and the image versions, then runs the tests. GitHub runs it on
+every pull request, along with a search for leaked secrets. To run it before each push as well:
+
+```bash
+sudo apt install shellcheck bats jq
+git config core.hooksPath .githooks
+```
+
+It also needs `docker compose`, but Docker does not have to be running. On Windows, install the tools in WSL: the
+hook runs there.
+
 ## Project layout
 
 | Path | Content |
@@ -69,4 +82,5 @@ To receive alerts, install a [`notif` release](https://github.com/iamjuli3n-cmd/
 | `bin/` | Maintenance commands |
 | `systemd/` | Scheduled checks |
 | `config/` | System configuration and example settings |
+| `tests/` | Automated tests, run by `check.sh` |
 | `docs/` | Architecture and [roadmap](docs/roadmap.md) |

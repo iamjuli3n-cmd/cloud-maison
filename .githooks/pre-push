@@ -1,0 +1,8 @@
+#!/bin/bash
+# Lance les vérifications avant chaque envoi. Activation : git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+case $(uname -s) in
+  MINGW* | MSYS*) MSYS_NO_PATHCONV=1 wsl.exe -- ./check.sh </dev/null ;;
+  *) ./check.sh </dev/null ;;
+esac

@@ -11,7 +11,7 @@ Work is tracked in the [issues](https://github.com/iamjuli3n-cmd/cloud-maison/is
 
 ## Foundations
 
-- [ ] Automatic checks before each push and merge
+- [x] Automatic checks before each push and merge
 - [ ] Installation tested on a clean Debian system
 - [ ] Protected main branch, releases and documented deployment
 
