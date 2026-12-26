@@ -1,5 +1,6 @@
 #!/bin/bash
-# Prévient quand un disque est presque plein ou qu'une application ne répond plus, puis au retour.
+# Prévient quand un disque est presque plein, que le pare-feu ne filtre plus ou qu'une application
+# ne répond plus, puis au retour.
 set -uo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 
@@ -21,6 +22,19 @@ for point in / /srv; do
     retour "$cle" "Disque" "$point est redescendu à $usage %"
   fi
 done
+
+# Service en marche et règles vraiment en place : elles peuvent avoir été retirées à la main.
+filtrage() {
+  systemctl is-active --quiet cloud-maison-parefeu &&
+    iptables -w -C DOCKER-USER -j CLOUD-MAISON 2>/dev/null &&
+    iptables -w -C CLOUD-MAISON -j DROP 2>/dev/null
+}
+# Deuxième essai : Docker est peut-être en train de redémarrer.
+if filtrage || { sleep 10; filtrage; }; then
+  retour parefeu "Pare-feu" "Les applications sont de nouveau réservées au réseau local"
+else
+  probleme parefeu critical "Pare-feu inactif" "Les applications ne sont plus réservées au réseau local. Relancer : sudo systemctl restart cloud-maison-parefeu"
+fi
 
 for conf in "$RACINE"/*/app.conf; do
   app=$(basename "$(dirname "$conf")")
