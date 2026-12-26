@@ -77,6 +77,9 @@ for outil in notif smart-scan telescreen; do
   install -m 755 "$temporaire/$fichier" "/usr/local/bin/$outil"
 done
 install -m 755 bin/cloud-maison-* /usr/local/sbin/
+# Affichée par cloud-maison-etat. Le dossier appartient à l'administrateur, pas à root : Git demande une autorisation.
+deployee=$(git -c safe.directory="$PWD" describe --tags --always --dirty 2>/dev/null) || deployee=inconnue
+echo "$deployee" >/var/lib/cloud-maison/version
 install -m 644 systemd/cloud-maison-* /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now cloud-maison-veille.timer cloud-maison-sante.timer \
@@ -116,5 +119,5 @@ for source in apps/*/; do
   (cd "$dest" && docker compose up -d --quiet-pull)
 done
 
-etape "Terminé"
+etape "Terminé : cloud-maison $deployee"
 [[ -f /etc/cloud-maison/notif.env ]] || echo "À faire : créer /etc/cloud-maison/notif.env pour recevoir les alertes Telegram."

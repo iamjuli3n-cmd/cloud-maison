@@ -4,6 +4,7 @@ set -uo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 
 echo "== Système"
+echo "cloud-maison $(cat /var/lib/cloud-maison/version 2>/dev/null || echo "version inconnue")"
 uptime
 free -h | head -2
 df -h / /srv

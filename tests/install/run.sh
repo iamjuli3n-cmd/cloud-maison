@@ -44,7 +44,7 @@ for _ in $(seq 30); do
   sleep 1
 done
 echo "systemd : $etat"
-tar --exclude=.git --exclude='.env' -cf - . | docker exec -i "$nom" sh -c 'mkdir /root/depot && tar --no-same-owner -xf - -C /root/depot'
+tar --exclude='.env' -cf - . | docker exec -i "$nom" sh -c 'mkdir /root/depot && tar --no-same-owner -xf - -C /root/depot'
 serveur ssh-keygen -q -t ed25519 -N '' -f /root/cle
 
 etape "Première installation"

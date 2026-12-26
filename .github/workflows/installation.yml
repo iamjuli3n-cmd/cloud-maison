@@ -2,6 +2,7 @@ name: Installation
 
 on:
   pull_request:
+  workflow_call:
   push:
     branches: [master]
 
@@ -27,7 +28,7 @@ jobs:
       - name: Look for changes that affect the installation
         id: compare
         run: |
-          if git diff --quiet HEAD^1 HEAD -- installer.sh apps bin config systemd tests/install .github/workflows/installation.yml; then
+          if [[ $GITHUB_REF_TYPE != tag ]] && git diff --quiet HEAD^1 HEAD -- installer.sh apps bin config systemd tests/install .github/workflows/installation.yml; then
             echo "needed=false" | tee -a "$GITHUB_OUTPUT"
           else
             echo "needed=true" | tee -a "$GITHUB_OUTPUT"
