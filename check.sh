@@ -1,5 +1,5 @@
 #!/bin/bash
-# Vérifie les scripts et la configuration. Lancé avant chaque envoi et par GitHub. Ne modifie rien.
+# Vérifie les scripts et la configuration. Lancé avant chaque envoi et par GitHub. Ne modifie pas le dépôt.
 # Usage : ./check.sh
 set -uo pipefail
 cd "$(dirname "$(realpath "$0")")" || exit 1
@@ -36,10 +36,11 @@ verifier() {
   fi
 }
 
-# Sans lire .env, qui n'existe que sur le serveur : l'exemple suffit.
-composer() {
-  "$docker" compose --env-file "$1/.env.example" -f "$1/compose.yml" --profile '*' config --no-env-resolution "${@:2}"
-}
+# .env n'existe que sur le serveur : l'exemple le remplace dans une copie temporaire, effacée à la fin.
+# Elle est créée ici, et non dans /tmp, pour que docker.exe puisse la lire.
+copie=$(mktemp -d ./.check.XXXXXX) || exit 1
+trap 'rm -rf "$copie"' EXIT
+composer() { "$docker" compose --env-file "$1/.env" -f "$1/compose.yml" --profile '*' config "${@:2}"; }
 
 # Chaque image doit avoir une version précise.
 images_epinglees() {
@@ -59,9 +60,12 @@ images_epinglees() {
 verifier "scripts" shellcheck -e SC2317,SC2329 installer.sh check.sh bin/* .githooks/* tests/*.bash
 verifier "règles sudo" "$visudo" -cf config/sudoers-agent
 for app in apps/*/; do
-  app=${app%/}
-  verifier "$app : compose.yml" composer "$app"
-  verifier "$app : versions des images" images_epinglees "$app"
+  app=$(basename "$app")
+  mkdir "$copie/$app"
+  cp "apps/$app/compose.yml" "$copie/$app/"
+  cp "apps/$app/.env.example" "$copie/$app/.env"
+  verifier "$app : compose.yml" composer "$copie/$app" --quiet
+  verifier "$app : versions des images" images_epinglees "$copie/$app"
 done
 verifier "tests" bats tests/
 
